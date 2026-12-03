@@ -63,6 +63,8 @@ const appState = {
   query: "",
   provider: "All Providers",
   lastSync: new Date(Date.now() - 2 * 60 * 1000),
+  liveStorage: window.location.protocol === "file:" ? { mode: "demo", providers: [] } : { mode: "loading", providers: [] },
+  liveError: "",
   selectedFiles: new Set(),
   dismissedDuplicates: new Set(),
   chartPeriod: "6 months"
@@ -70,7 +72,7 @@ const appState = {
 
 const viewTitles = {
   overview: ["Overview", "Your storage, under control.", "Here's the latest picture of your sample storage data."],
-  files: ["Large files", "Find your space hogs.", "A quick look at the biggest files across your connected accounts."],
+  files: ["Large files", "Find your space hogs.", "Review the largest files in the sample preview."],
   duplicates: ["Duplicates", "Spot the extra copies.", "Review possible duplicates before deciding what to keep."],
   forecast: ["Forecast", "Plan ahead with confidence.", "A simple estimate based on the storage trend in this sample dataset."],
   simulator: ["Savings simulator", "What if you made some room?", "Select files to estimate potential storage savings."],
@@ -90,6 +92,95 @@ function formatSyncTime(date) {
 
 function formatDate(date) {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function formatStorageBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / (1024 ** unitIndex)).toFixed(unitIndex > 0 ? 2 : 0)} ${units[unitIndex]}`;
+}
+
+function providerRecord(id) {
+  return appState.liveStorage.providers.find((provider) => provider.id === id);
+}
+
+function selectedQuotaProviders() {
+  const google = providerRecord("googleDrive");
+  const oneDrive = providerRecord("oneDrive");
+  const connected = (record) => record && record.status === "connected" && record.quota;
+  if (appState.provider === "All Providers") return [google, oneDrive].filter(connected);
+  if (appState.provider === "Google Drive" || appState.provider === "Google Photos") return connected(google) ? [google] : [];
+  if (appState.provider === "OneDrive") return connected(oneDrive) ? [oneDrive] : [];
+  return [];
+}
+
+function dashboardMetrics() {
+  if (appState.liveStorage.mode === "demo") return providerMetrics[appState.provider];
+  if (appState.liveStorage.mode !== "live") return null;
+
+  const providers = selectedQuotaProviders();
+  if (!providers.length) return null;
+  const usedBytes = providers.reduce((sum, provider) => sum + provider.quota.usedBytes, 0);
+  const hasAllLimits = providers.every((provider) => Number.isFinite(provider.quota.totalBytes));
+  const totalBytes = hasAllLimits ? providers.reduce((sum, provider) => sum + provider.quota.totalBytes, 0) : null;
+  const providerAvailable = providers.map((provider) => {
+    if (Number.isFinite(provider.quota.availableBytes)) return provider.quota.availableBytes;
+    if (Number.isFinite(provider.quota.totalBytes)) return Math.max(0, provider.quota.totalBytes - provider.quota.usedBytes);
+    return null;
+  });
+  const availableBytes = providerAvailable.every(Number.isFinite)
+    ? providerAvailable.reduce((sum, available) => sum + available, 0)
+    : null;
+  const usedPercent = totalBytes > 0 ? Math.min(100, Math.round((usedBytes / totalBytes) * 1000) / 10) : null;
+  const freePercent = totalBytes > 0 && availableBytes !== null
+    ? Math.min(100, Math.round((availableBytes / totalBytes) * 1000) / 10)
+    : null;
+  return {
+    total: formatStorageBytes(totalBytes),
+    totalDetail: totalBytes === null ? "" : `${(totalBytes / (1024 ** 3)).toFixed(1)} GB`,
+    accounts: providers.length,
+    used: formatStorageBytes(usedBytes),
+    usedPercent,
+    available: formatStorageBytes(availableBytes),
+    freePercent,
+    fullDate: "Not estimated",
+    savings: "—"
+  };
+}
+
+function providerStatusMessage() {
+  if (appState.liveStorage.mode === "demo") return "This preview uses sample values only; no cloud accounts are connected.";
+  if (appState.liveStorage.mode === "loading") return "Checking connected cloud accounts…";
+  if (appState.liveStorage.mode === "unavailable") return appState.liveError || "Live storage could not be loaded.";
+  if (appState.provider === "iCloud") return providerRecord("icloud")?.message || "Live iCloud storage is not available through Apple's public APIs.";
+  const relevantIds = appState.provider === "All Providers"
+    ? ["googleDrive", "oneDrive"]
+    : [appState.provider === "Google Drive" || appState.provider === "Google Photos" ? "googleDrive" : "oneDrive"];
+  const records = relevantIds.map(providerRecord).filter(Boolean);
+  const connected = records.filter((provider) => provider.status === "connected");
+  const problem = records.find((provider) => provider.status === "error");
+  if (problem) return problem.message;
+  const unconfigured = records.some((provider) => provider.status === "not_configured");
+  if (!connected.length) {
+    if (appState.provider === "Google Photos") {
+      return unconfigured
+        ? "Configure Google OAuth to view shared Google Account quota. A separate complete Photos-only total is not available."
+        : "Connect Google to view shared Google Account quota. A separate complete Photos-only total is not available.";
+    }
+    return unconfigured
+      ? "Provider sign-in needs OAuth app credentials in the local .env file."
+      : "No account is connected for this provider. Connect an account to see live quota.";
+  }
+  if (appState.provider === "Google Photos") {
+    return providerRecord("googlePhotos")?.message || "Photos usage is included in shared Google Account quota and cannot be measured separately.";
+  }
+  if (appState.provider === "Google Drive") {
+    return "Google's quota is shared across Drive, Photos, and Gmail. This value is the shared account total, not a Drive-only breakdown.";
+  }
+  const failed = records.find((provider) => provider.status === "error");
+  return `Live quota data checked ${formatSyncTime(appState.lastSync)}.${failed ? ` ${failed.label} needs attention.` : ""} File lists, recommendations, and history remain sample data.`;
 }
 
 function filteredFiles() {
@@ -165,48 +256,65 @@ function headingMarkup() {
 }
 
 function overviewView() {
-  const metrics = providerMetrics[appState.provider];
+  const liveMode = appState.liveStorage.mode === "live";
+  const demoMode = appState.liveStorage.mode === "demo";
+  const metrics = dashboardMetrics();
   const providerName = appState.provider === "All Providers" ? "All Cloud Providers" : appState.provider;
   const list = filteredFiles().slice(0, 4);
+  const reportingCount = metrics ? metrics.accounts : 0;
+  const reportingLabel = `${reportingCount} ${reportingCount === 1 ? "Provider" : "Providers"} reporting quota`;
+  const dataLabel = liveMode ? metrics ? "LIVE DATA" : "NO LIVE DATA" : appState.liveStorage.mode === "demo" ? "SAMPLE DATA" : "CHECKING";
+  const primaryAction = liveMode
+    ? `<button class="button button-primary" type="button" data-action="refresh">${icon("refresh")}Refresh live storage</button>`
+    : demoMode
+      ? `<button class="button button-primary" type="button" data-view="simulator">${icon("sparkles")}Review ${metrics.savings} Savings</button>`
+      : `<button class="button button-primary" type="button" disabled>${icon("refresh")}Checking storage...</button>`;
+  const storageVisuals = liveMode
+    ? `<div class="live-data-placeholder"><strong>Live category and history charts are not available yet.</strong><p>Connected providers report current quota totals. This app does not yet collect historical snapshots or scan file metadata.</p></div>`
+    : `<div class="storage-visuals"><div class="chart-wrap"><div class="chart-legend"><span class="legend-key"><i></i>Used storage</span><span class="legend-key forecast"><i></i>Forecast</span></div>${chartSvg()}</div>
+          <div class="usage-breakdown"><div class="donut" role="img" aria-label="Sample storage categories: videos 42 percent, photos 27 percent, documents 17 percent, other 14 percent"><div class="donut-hole"><strong>84%</strong><small>sample</small></div></div><div class="category-list"><div class="category-row"><i></i><span>Videos</span><strong>42%</strong></div><div class="category-row"><i></i><span>Photos</span><strong>27%</strong></div><div class="category-row"><i></i><span>Documents</span><strong>17%</strong></div><div class="category-row"><i></i><span>Other</span><strong>14%</strong></div></div></div>
+        </div>`;
+  const recommendations = liveMode
+    ? `<div class="live-data-placeholder"><strong>File-based recommendations are turned off.</strong><p>Only quota data is requested. The sample file list and cleanup suggestions are not based on your connected accounts.</p><button class="view-all" type="button" data-action="connect">Manage connections</button></div>`
+    : `<article class="recommendation-card"><span class="recommendation-icon">${icon("video")}</span><div class="recommendation-copy"><strong>Review old video exports</strong><p>3 large videos haven't been opened in over a year.</p><button type="button" data-view="files">Review files →</button></div></article>
+        <article class="recommendation-card amber"><span class="recommendation-icon">${icon("copy")}</span><div class="recommendation-copy"><strong>Possible duplicate copies</strong><p>We found 4 groups that may contain duplicates.</p><button type="button" data-view="duplicates">Review matches →</button></div></article>
+        <article class="recommendation-card blue"><span class="recommendation-icon">${icon("folder")}</span><div class="recommendation-copy"><strong>Make a little room</strong><p>Moving archived files could free up useful space.</p><button type="button" data-view="simulator">Try the simulator →</button></div></article>`;
   return `
     <section class="welcome-card">
-      <div class="welcome-badge">${icon("sparkles")}AI Storage Intelligence Engine Active <span>•</span> ${providerName}</div>
+      <div class="welcome-badge">${icon("sparkles")}${liveMode ? metrics ? "LIVE QUOTA" : "LIVE MODE" : demoMode ? "SAMPLE PREVIEW" : "STORAGE STATUS"} <span>•</span> ${providerName}</div>
       <div class="welcome-copy">
         <h1>Good Morning, Welcome to <span>CloudGuard AI</span></h1>
-        <p>Your cloud storage, smarter and safer. Reviewing <strong>${providerName}</strong> simulated telemetry — zero files are ever modified without your explicit confirmation.</p>
+        <p>${liveMode ? providerStatusMessage() : demoMode ? "This preview uses simulated storage telemetry. No cloud account is contacted, and no files are accessed or modified." : providerStatusMessage()}</p>
         <div class="welcome-actions">
-          <button class="button button-primary" type="button" data-view="simulator">${icon("sparkles")}Review ${metrics.savings} Savings</button>
+          ${primaryAction}
           <button class="button button-secondary" type="button" data-view="assistant">${icon("sparkles")}Ask CloudGuard AI</button>
+          <button class="button button-secondary" type="button" data-action="connect">Manage connections</button>
         </div>
       </div>
-      <div class="sync-status"><i></i>Synced ${formatSyncTime(appState.lastSync)} <button type="button" data-action="refresh">Refresh</button></div>
+      <div class="sync-status"><i></i>${liveMode ? `Checked ${formatSyncTime(appState.lastSync)}` : demoMode ? "Sample data" : appState.liveStorage.mode === "loading" ? "Checking providers" : "Live data unavailable"} <button type="button" data-action="refresh">Refresh</button></div>
     </section>
     <div class="stats-grid">
-      <article class="stat-card total-storage-card"><div class="stat-top"><span>TOTAL CLOUD STORAGE</span><span class="stat-icon">${icon("cloud")}</span></div><div class="stat-value">${metrics.total} <small>(${metrics.totalDetail})</small></div><div class="stat-foot"><span>${metrics.accounts} Connected Accounts</span><span class="demo-label">DEMO DATA</span></div></article>
-      <article class="stat-card used-storage-card"><div class="stat-top"><span>STORAGE USED</span><span class="stat-icon">${icon("harddrive")}</span></div><div class="stat-value">${metrics.used}<strong>${metrics.usedPercent}%</strong></div><div class="storage-progress" role="img" aria-label="${metrics.usedPercent}% of storage used"><i style="width:${metrics.usedPercent}%"></i></div></article>
-      <article class="stat-card available-storage-card"><div class="stat-top"><span>AVAILABLE STORAGE</span><span class="stat-icon">${icon("lock")}</span></div><div class="stat-value">${metrics.available}<small>(${metrics.freePercent}% free)</small></div><div class="stat-foot">Est. full in <strong>${metrics.fullDate}</strong></div></article>
-      <article class="stat-card savings-card"><div class="stat-top"><span>POTENTIAL SPACE SAVINGS</span><span class="stat-icon">${icon("sparkles")}</span></div><div class="stat-value">${metrics.savings}</div><button class="savings-link" type="button" data-view="simulator">Inspect safe cleanup candidates ${icon("arrow")}</button></article>
+      <article class="stat-card total-storage-card"><div class="stat-top"><span>TOTAL CLOUD STORAGE</span><span class="stat-icon">${icon("cloud")}</span></div><div class="stat-value">${metrics ? metrics.total : "—"} ${metrics && metrics.totalDetail ? `<small>(${metrics.totalDetail})</small>` : ""}</div><div class="stat-foot"><span>${liveMode ? reportingLabel : metrics ? `${metrics.accounts} Sample Accounts` : "Waiting for provider data"}</span><span class="demo-label">${dataLabel}</span></div></article>
+      <article class="stat-card used-storage-card"><div class="stat-top"><span>STORAGE USED</span><span class="stat-icon">${icon("harddrive")}</span></div><div class="stat-value">${metrics ? metrics.used : "—"}${metrics && metrics.usedPercent !== null ? `<strong>${metrics.usedPercent}%</strong>` : ""}</div><div class="storage-progress" role="img" aria-label="${metrics && metrics.usedPercent !== null ? `${metrics.usedPercent}% of storage used` : "Storage usage unavailable"}"><i style="width:${metrics && metrics.usedPercent !== null ? metrics.usedPercent : 0}%"></i></div></article>
+      <article class="stat-card available-storage-card"><div class="stat-top"><span>AVAILABLE STORAGE</span><span class="stat-icon">${icon("lock")}</span></div><div class="stat-value">${metrics ? metrics.available : "—"}${metrics && metrics.freePercent !== null ? `<small>(${metrics.freePercent}% free)</small>` : ""}</div><div class="stat-foot">${liveMode ? "Quota reported by connected providers" : metrics ? `Est. full in <strong>${metrics.fullDate}</strong>` : "No live quota available"}</div></article>
+      <article class="stat-card savings-card"><div class="stat-top"><span>POTENTIAL SPACE SAVINGS</span><span class="stat-icon">${icon("sparkles")}</span></div><div class="stat-value">${liveMode ? "—" : metrics ? metrics.savings : "—"}</div>${liveMode ? `<span class="savings-link">Requires file metadata analysis; not estimated</span>` : `<button class="savings-link" type="button" data-view="simulator">Inspect sample cleanup candidates ${icon("arrow")}</button>`}</article>
     </div>
     <div class="dashboard-grid">
       <section class="panel storage-panel">
-        <div class="panel-heading"><div><h2>Storage Breakdown</h2><p>Usage mix and storage history for ${providerName}</p></div><select class="period-select" aria-label="Chart period" data-action="chart-period"><option>6 months</option><option>12 months</option></select></div>
-        <div class="storage-visuals"><div class="chart-wrap"><div class="chart-legend"><span class="legend-key"><i></i>Used storage</span><span class="legend-key forecast"><i></i>Forecast</span></div>${chartSvg()}</div>
-          <div class="usage-breakdown"><div class="donut" role="img" aria-label="Storage categories: videos 42 percent, photos 27 percent, documents 17 percent, other 14 percent"><div class="donut-hole"><strong>84%</strong><small>in use</small></div></div><div class="category-list"><div class="category-row"><i></i><span>Videos</span><strong>42%</strong></div><div class="category-row"><i></i><span>Photos</span><strong>27%</strong></div><div class="category-row"><i></i><span>Documents</span><strong>17%</strong></div><div class="category-row"><i></i><span>Other</span><strong>14%</strong></div></div></div>
-        </div>
+        <div class="panel-heading"><div><h2>Storage Breakdown</h2><p>${liveMode ? "Current quotas only; no live file-category breakdown" : `Sample usage mix and history for ${providerName}`}</p></div>${liveMode ? "" : `<select class="period-select" aria-label="Chart period" data-action="chart-period"><option>6 months</option><option>12 months</option></select>`}</div>
+        ${storageVisuals}
       </section>
       <section class="panel recommendation-panel">
-        <div class="panel-heading"><div><h2>Smart recommendations</h2><p>Small steps, more breathing room</p></div><button class="view-all" type="button" data-view="assistant">View all →</button></div>
-        <article class="recommendation-card"><span class="recommendation-icon">${icon("video")}</span><div class="recommendation-copy"><strong>Review old video exports</strong><p>3 large videos haven't been opened in over a year.</p><button type="button" data-view="files">Review files →</button></div></article>
-        <article class="recommendation-card amber"><span class="recommendation-icon">${icon("copy")}</span><div class="recommendation-copy"><strong>Possible duplicate copies</strong><p>We found 4 groups that may contain duplicates.</p><button type="button" data-view="duplicates">Review matches →</button></div></article>
-        <article class="recommendation-card blue"><span class="recommendation-icon">${icon("folder")}</span><div class="recommendation-copy"><strong>Make a little room</strong><p>Moving archived files could free up useful space.</p><button type="button" data-view="simulator">Try the simulator →</button></div></article>
+        <div class="panel-heading"><div><h2>Smart recommendations</h2><p>${liveMode ? "Live file analysis is not enabled" : "Sample suggestions only"}</p></div>${liveMode ? "" : `<button class="view-all" type="button" data-view="assistant">View all →</button>`}</div>
+        ${recommendations}
       </section>
     </div>
     <section class="panel files-panel">
-      <div class="files-panel-head"><div><h2>Largest files</h2><p>Your biggest space users, ready for a closer look</p></div><button class="view-all" type="button" data-view="files">See all files →</button></div>
+      <div class="files-panel-head"><div><h2>Largest files</h2><p>${liveMode ? "Sample file list - not read from connected accounts" : "Sample files for preview only"}</p></div><button class="view-all" type="button" data-view="files">See sample files →</button></div>
       ${fileTable(list)}
-      <div class="table-footer"><span>Showing ${list.length} of ${filteredFiles().length} sample files</span><span>Files are never changed automatically.</span></div>
+      <div class="table-footer"><span>Showing ${list.length} of ${filteredFiles().length} sample files</span><span>Files are never read or changed by quota sync.</span></div>
     </section>
-    <div class="recommendation-strip"><span class="strip-icon">${icon("sparkles")}</span><p><strong>A note about this preview:</strong> usage, files, and recommendations are illustrative sample data. Cloud accounts aren't connected yet.</p><button class="button button-secondary" type="button" data-action="connect">Explore account setup ${icon("arrow")}</button></div>`;
+    <div class="recommendation-strip"><span class="strip-icon">${icon("sparkles")}</span><p><strong>${liveMode ? "Live data scope:" : "Preview mode:"}</strong> ${liveMode ? "Only provider quota totals are live. Files, duplicates, history, and recommendations remain sample data; Google Drive and Photos share quota, and iCloud quota is unsupported." : "Usage, files, and recommendations are illustrative sample data. No cloud accounts are connected."}</p><button class="button button-secondary" type="button" data-action="connect">${liveMode ? "Manage connections" : "Explore account setup"} ${icon("arrow")}</button></div>`;
 }
 
 function filesView() {
@@ -248,9 +356,71 @@ function assistantView() {
       <aside class="panel suggestion-panel"><h3>Try asking</h3><button class="suggestion-chip" type="button" data-prompt="What are my largest files?">What are my largest files?</button><button class="suggestion-chip" type="button" data-prompt="How much space is available?">How much space is available?</button><button class="suggestion-chip" type="button" data-prompt="How does the forecast work?">How does the forecast work?</button><button class="suggestion-chip" type="button" data-prompt="What duplicates should I review?">What duplicates should I review?</button><p class="assistant-disclaimer">Responses are generated from this prototype's sample data, not a connected AI service.</p></aside></div>`;
 }
 
+async function refreshLiveStorage(notify = false) {
+  if (window.location.protocol === "file:") {
+    if (notify) showToast("This is the sample preview. Run the server to refresh connected accounts.");
+    return false;
+  }
+  try {
+    const response = await fetch("/api/storage", {
+      headers: { Accept: "application/json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error(`Storage API returned ${response.status}`);
+    const result = await response.json();
+    if (!result || result.mode !== "live" || !Array.isArray(result.providers)) {
+      throw new Error("Storage API response was incomplete");
+    }
+    appState.liveStorage = result;
+    appState.liveError = "";
+    appState.lastSync = new Date(result.refreshedAt || Date.now());
+    render();
+    if (notify) {
+      const failures = result.providers.filter((provider) => provider.status === "error");
+      showToast(failures.length ? "Storage status refreshed; one or more providers need attention." : "Live storage status refreshed.");
+    }
+    return true;
+  } catch (error) {
+    console.error("Live storage refresh failed:", error);
+    appState.liveStorage = { mode: "unavailable", providers: [] };
+    appState.liveError = "Live storage could not be loaded. Check the server and try again.";
+    render();
+    if (notify) showToast(appState.liveError);
+    return false;
+  }
+}
+
+function updateDataSourceStatus() {
+  const label = document.getElementById("data-source-status");
+  const dot = document.getElementById("data-source-dot");
+  if (!label || !dot) return;
+  const mode = appState.liveStorage.mode;
+  if (mode === "demo") {
+    label.textContent = "Preview mode · Sample data only";
+    dot.className = "demo-dot";
+    return;
+  }
+  if (mode === "loading") {
+    label.textContent = "Checking connected accounts...";
+    dot.className = "demo-dot";
+    return;
+  }
+  if (mode === "unavailable") {
+    label.textContent = "Live storage unavailable · no current values";
+    dot.className = "demo-dot status-error";
+    return;
+  }
+  const count = ["googleDrive", "oneDrive"].filter((id) => providerRecord(id)?.status === "connected").length;
+  label.textContent = count
+    ? `Live quota · checked ${formatDate(appState.lastSync)}`
+    : "Live mode · No accounts connected";
+  dot.className = count ? "demo-dot status-live" : "demo-dot";
+}
+
 function render() {
   const [title] = viewTitles[appState.view];
   document.getElementById("breadcrumb-current").textContent = title;
+  updateDataSourceStatus();
   document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === appState.view));
   document.querySelectorAll(".provider-tab").forEach((button) => {
     const active = button.dataset.provider === appState.provider;
@@ -296,7 +466,49 @@ function showModal(title, copy, extra = "") {
 }
 
 function connectModal() {
-  showModal("Connect a cloud account", "Secure provider sign-in is not configured in this prototype. The dashboard currently shows illustrative sample data only; it has not accessed your files.", `<div class="provider-option"><span class="provider-logo">G</span><span><strong>Google Drive</strong><small>OAuth connection not configured</small></span></div><div class="provider-option"><span class="provider-logo">M</span><span><strong>Microsoft OneDrive</strong><small>OAuth connection not configured</small></span></div><div class="modal-notice">Never enter your cloud password into this preview. A production integration should redirect to the provider's official OAuth consent page.</div>`);
+  const google = providerRecord("googleDrive");
+  const photos = providerRecord("googlePhotos");
+  const oneDrive = providerRecord("oneDrive");
+  const googleStatus = appState.liveStorage.mode === "demo"
+    ? "Run the local server and configure Google OAuth in .env."
+    : google?.status === "error"
+      ? "Needs attention; reconnect Google to refresh quota."
+      : google?.connected
+      ? "Connected; reports shared Google Account quota."
+      : google?.configured
+        ? "Ready to connect using Google's official sign-in."
+        : "Add Google OAuth app credentials to .env.";
+  const microsoftStatus = appState.liveStorage.mode === "demo"
+    ? "Run the local server and configure Microsoft OAuth in .env."
+    : oneDrive?.status === "error"
+      ? "Needs attention; reconnect Microsoft to refresh quota."
+      : oneDrive?.connected
+      ? "Connected; reports OneDrive quota."
+      : oneDrive?.configured
+        ? "Ready to connect using Microsoft's official sign-in."
+        : "Add Microsoft app credentials to .env.";
+  const googleAction = google?.connected && google.status !== "error"
+    ? `<button class="button button-secondary" type="button" data-action="disconnect-provider" data-auth-provider="google">Disconnect</button>`
+    : google?.configured
+      ? `<a class="button button-secondary provider-connect" href="/auth/google/start">Connect</a>`
+      : `<span class="provider-setup">Setup required</span>`;
+  const microsoftAction = oneDrive?.connected && oneDrive.status !== "error"
+    ? `<button class="button button-secondary" type="button" data-action="disconnect-provider" data-auth-provider="microsoft">Disconnect</button>`
+    : oneDrive?.configured
+      ? `<a class="button button-secondary provider-connect" href="/auth/microsoft/start">Connect</a>`
+      : `<span class="provider-setup">Setup required</span>`;
+  const photosAction = google?.connected && google.status === "connected"
+    ? `<span class="provider-setup">Shared quota</span>`
+    : google?.configured
+      ? `<a class="button button-secondary provider-connect" href="/auth/google/start">Connect Google</a>`
+      : `<span class="provider-setup">Unavailable</span>`;
+  const extra = `
+    <div class="provider-option"><span class="provider-logo">G</span><span class="provider-option-copy"><strong>Google Drive</strong><small>${googleStatus}</small></span>${googleAction}</div>
+    <div class="provider-option"><span class="provider-logo">G</span><span class="provider-option-copy"><strong>Google Photos</strong><small>${photos?.message || "Uses shared Google quota; separate full-library Photos storage is not exposed."}</small></span>${photosAction}</div>
+    <div class="provider-option"><span class="provider-logo">M</span><span class="provider-option-copy"><strong>Microsoft OneDrive</strong><small>${microsoftStatus}</small></span>${microsoftAction}</div>
+    <div class="provider-option"><span class="provider-logo">i</span><span class="provider-option-copy"><strong>Apple iCloud</strong><small>${providerRecord("icloud")?.message || "Overall iCloud Drive quota is not available through Apple's public API."}</small></span><span class="provider-setup">Unsupported</span></div>
+    <div class="modal-notice">Only current storage quota is requested. This app does not read or modify files. OAuth tokens remain server-side in the local development session; never paste credentials into the browser or commit .env.</div>`;
+  showModal("Connect cloud accounts", "Connect supported providers using their official OAuth sign-in pages.", extra);
 }
 
 function openNavigationModal() {
@@ -377,11 +589,31 @@ document.addEventListener("click", (event) => {
     appState.view = "overview";
     render();
   } else if (action === "refresh") {
-    appState.lastSync = new Date();
-    render();
-    showToast(`Sample dashboard refreshed at ${formatDate(appState.lastSync)}. No cloud account was contacted.`);
+    if (appState.liveStorage.mode === "demo") {
+      appState.lastSync = new Date();
+      render();
+      showToast(`Sample dashboard refreshed at ${formatDate(appState.lastSync)}. No cloud account was contacted.`);
+    } else {
+      void refreshLiveStorage(true);
+    }
   } else if (action === "connect") {
     connectModal();
+  } else if (action === "disconnect-provider") {
+    const provider = button.dataset.authProvider;
+    if (provider === "google" || provider === "microsoft") {
+      void (async () => {
+        try {
+          const response = await fetch(`/api/providers/${provider}/disconnect`, { method: "POST" });
+          if (!response.ok) throw new Error(`Disconnect returned ${response.status}`);
+          await refreshLiveStorage();
+          connectModal();
+          showToast("Provider disconnected from this browser session.");
+        } catch (error) {
+          console.error("Provider disconnect failed:", error);
+          showToast("Could not disconnect this provider. Please try again.");
+        }
+      })();
+    }
   } else if (action === "menu") {
     openNavigationModal();
   } else if (action === "close-modal") {
@@ -474,3 +706,18 @@ document.getElementById("app-modal").addEventListener("click", (event) => {
 });
 
 render();
+if (window.location.protocol !== "file:") {
+  void refreshLiveStorage();
+  window.setInterval(() => void refreshLiveStorage(), 60000);
+  const query = new URLSearchParams(window.location.search);
+  const connection = query.get("connection");
+  if (connection) {
+    const provider = query.get("provider") === "microsoft" ? "Microsoft" : "Google";
+    window.history.replaceState({}, "", window.location.pathname);
+    if (connection === "connected") {
+      showToast(`${provider} account connected. Loading current quota...`);
+    } else if (connection === "cancelled") {
+      showToast("Provider sign-in was cancelled.");
+    }
+  }
+}
