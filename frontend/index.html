@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Cloud | Monitoring</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">☁</span><span>Smart Cloud</span></div>
+    <p class="nav-label">WORKSPACE</p>
+    <a class="nav active" href="dashboard.html">▦ &nbsp; Overview</a>
+    <a class="nav" href="servers.html">▣ &nbsp; Servers</a>
+    <a class="nav" href="storage.html">▤ &nbsp; Storage</a>
+    <a class="nav" href="activity.html">◷ &nbsp; Activity logs</a>
+    <a class="nav" href="settings.html">⚙ &nbsp; Settings</a>
+    <div class="sidebar-foot">SMART CLOUD<br><small>Monitoring console</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="eyebrow">WORKSPACE / OVERVIEW</span><h1>Cloud overview</h1></div><div class="user-pill"><span class="status-dot"></span> Demo workspace</div></header>
+    <section class="welcome"><div><p class="eyebrow light">MONITORING CENTER</p><h2>Your cloud, at a glance.</h2><p>Monitor infrastructure health and recent activity from one place.</p></div><div class="cloud-art">☁</div></section>
+    <section class="section-head"><div><h2>System metrics</h2><p>Sample data · refreshes automatically</p></div><span class="live"><i></i> LIVE DEMO</span></section>
+    <section class="metrics">
+      <article class="metric"><div class="metric-top"><span>CPU usage</span><b>⌁</b></div><strong id="cpu">34%</strong><div class="meter"><span id="cpu-bar" style="width:34%"></span></div><small>Across monitored nodes</small></article>
+      <article class="metric"><div class="metric-top"><span>Memory usage</span><b>▥</b></div><strong id="memory">62%</strong><div class="meter"><span id="memory-bar" style="width:62%"></span></div><small>Allocated memory</small></article>
+      <article class="metric"><div class="metric-top"><span>Storage used</span><b>▤</b></div><strong>1.8 TB</strong><div class="meter"><span style="width:48%"></span></div><small>Of 3.75 TB total</small></article>
+      <article class="metric"><div class="metric-top"><span>Active servers</span><b>▣</b></div><strong>08 <em>/ 09</em></strong><div class="server-state"><i></i> 8 online · 1 offline</div><small>Current server status</small></article>
+    </section>
+    <section class="content-grid">
+      <article class="panel"><div class="panel-head"><div><h3>Server status</h3><p>Infrastructure summary</p></div><a href="servers.html">View all →</a></div>
+        <div class="server-row"><span class="server-icon">▣</span><div class="server-name"><b>Production-01</b><small>192.168.1.10</small></div><span class="pill online">Online</span></div>
+        <div class="server-row"><span class="server-icon">▣</span><div class="server-name"><b>Database-01</b><small>192.168.1.11</small></div><span class="pill online">Online</span></div>
+        <div class="server-row"><span class="server-icon">▣</span><div class="server-name"><b>Backup-01</b><small>192.168.1.12</small></div><span class="pill offline">Offline</span></div>
+      </article>
+      <article class="panel"><div class="panel-head"><div><h3>Recent activity</h3><p>Latest system events</p></div><a href="activity.html">View logs →</a></div>
+        <div class="activity"><i class="activity-dot green"></i><div><b>Health check completed</b><small>Production-01 · Just now</small></div></div>
+        <div class="activity"><i class="activity-dot blue"></i><div><b>Storage threshold updated</b><small>Storage monitor · 12 min ago</small></div></div>
+        <div class="activity"><i class="activity-dot amber"></i><div><b>Backup server unreachable</b><small>Backup-01 · 25 min ago</small></div></div>
+      </article>
+    </section>
+    <footer>Smart Cloud · Starter dashboard · Metrics shown are sample values, not live server telemetry.</footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
