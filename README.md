@@ -56,7 +56,7 @@ If you change `PORT`, also update both provider redirect URIs in `.env` and in t
 
 ## Server cost assistant preview
 
-The **Server cost assistant** is an additional sample-only view with fictional AWS, Azure, and Google Cloud instances, usage signals, monthly costs, and recommendations. The example account and 30-day usage window are pre-filled for reference. No server inventory or monitoring APIs are connected, so the analysis button only filters and summarizes the local examples.
+The **Server cost assistant** is available in the top tab row immediately to the right of iCloud. It is a sample-only view with fictional AWS, Azure, and Google Cloud instances, usage signals, monthly costs, and recommendations. The example account and 30-day usage window are pre-filled for reference. No server inventory or monitoring APIs are connected, so the analysis button only filters and summarizes the local examples.
 
 Review buttons can record an approval or dismissal in the current page, but they never stop a server, transfer files, or delete resources. A real integration would need owner and dependency checks, schedule and traffic review, backups, verified file checksums, restore tests, cost/egress estimates, and explicit human approval before any change API is called.
 

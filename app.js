@@ -580,15 +580,18 @@ function render() {
   document.getElementById("breadcrumb-current").textContent = title;
   updateDataSourceStatus();
   const serverView = appState.view === "server-cost";
-  document.querySelector(".provider-tabs").hidden = serverView;
   document.querySelector(".search-box").hidden = serverView;
   document.querySelector(".mobile-search").hidden = serverView;
   document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === appState.view));
-  document.querySelectorAll(".provider-tab").forEach((button) => {
-    const active = button.dataset.provider === appState.provider;
+  document.querySelectorAll(".provider-tab[data-provider]").forEach((button) => {
+    const active = !serverView && button.dataset.provider === appState.provider;
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  const serverAssistantTab = document.querySelector(".server-assistant-tab");
+  serverAssistantTab.classList.toggle("active", serverView);
+  if (serverView) serverAssistantTab.setAttribute("aria-current", "page");
+  else serverAssistantTab.removeAttribute("aria-current");
   const filesCount = document.querySelector('.nav-link[data-view="files"] .nav-count');
   if (filesCount) filesCount.textContent = String(filteredFiles().length);
   const duplicateCount = document.querySelector('.nav-link[data-view="duplicates"] .nav-count');
@@ -730,6 +733,7 @@ document.addEventListener("click", (event) => {
   const providerButton = event.target.closest("[data-provider]");
   if (providerButton) {
     appState.provider = providerButton.dataset.provider;
+    if (appState.view === "server-cost") appState.view = "overview";
     render();
     return;
   }
