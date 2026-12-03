@@ -1,0 +1,19 @@
+CREATE DATABASE IF NOT EXISTS smart_cloud;
+USE smart_cloud;
+
+CREATE TABLE IF NOT EXISTS servers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  host VARCHAR(255) NOT NULL,
+  status ENUM('online', 'offline', 'warning') NOT NULL DEFAULT 'offline',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  server_id INT NULL,
+  event_type VARCHAR(80) NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (server_id) REFERENCES servers(id) ON DELETE SET NULL
+);
