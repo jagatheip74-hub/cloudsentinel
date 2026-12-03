@@ -11,6 +11,7 @@ const icons = {
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
   cloud: '<path d="M20 16.2A4.8 4.8 0 0 0 18 7h-1.3A7 7 0 0 0 3 10.5 4.5 4.5 0 0 0 4.5 19H18"/>',
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>',
   harddrive: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14h18m-5 2h.01M7 16h.01"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
   play: '<path d="m8 5 12 7-12 7V5Z"/>',
@@ -50,6 +51,69 @@ const duplicateGroups = [
   { id: "d4", name: "Q1-presentation-final.pptx", info: "2 matching copies · OneDrive", size: "186 MB", count: 2, providers: ["OneDrive"] }
 ];
 
+const sampleServers = [
+  {
+    id: "aws-dev-runner",
+    name: "dev-runner-04",
+    provider: "AWS",
+    instanceType: "EC2 m6i.large",
+    region: "us-east-1",
+    environment: "Development",
+    averageCpu: "1.9%",
+    network: "220 MB",
+    lastRequest: "22 days ago",
+    monthlyCost: 54,
+    potentialSavings: 54,
+    recommendation: "Verify jobs, then consider scheduled stop",
+    reason: "Low sample activity may indicate off-hours capacity, but confirm build schedules, owners, and dependencies first."
+  },
+  {
+    id: "azure-analytics",
+    name: "analytics-batch-02",
+    provider: "Azure",
+    instanceType: "Virtual Machine D4s v5",
+    region: "eastus2",
+    environment: "Batch",
+    averageCpu: "0.4%",
+    network: "18 MB",
+    lastRequest: "19 days ago",
+    monthlyCost: 86,
+    potentialSavings: 86,
+    recommendation: "Check for missed or scheduled batch jobs",
+    reason: "The example has little recent activity. Review job history, queues, alerts, and the service owner before stopping it."
+  },
+  {
+    id: "gcp-legacy-fileshare",
+    name: "legacy-fileshare-01",
+    provider: "GCP",
+    instanceType: "Compute Engine n2-standard-4",
+    region: "us-central1",
+    environment: "Legacy file service",
+    averageCpu: "6.1%",
+    network: "2.8 GB",
+    lastRequest: "26 days ago",
+    monthlyCost: 206,
+    potentialSavings: 72,
+    recommendation: "Plan a verified file migration before retirement",
+    reason: "The sample host stores 1.8 TB. Copy approved files and permissions, verify checksums, test restore and application access, then review retirement."
+  },
+  {
+    id: "aws-prod-api",
+    name: "prod-api-01",
+    provider: "AWS",
+    instanceType: "EC2 c6i.xlarge",
+    region: "us-west-2",
+    environment: "Production",
+    averageCpu: "34.6%",
+    network: "896 GB",
+    lastRequest: "5 minutes ago",
+    monthlyCost: 218,
+    potentialSavings: 0,
+    recommendation: "Keep running; recent production traffic is present",
+    reason: "The example shows ongoing requests and network activity. Low cost savings are not worth risking an active production service."
+  }
+];
+
 const providerMetrics = {
   "All Providers": { total: "2.00 TB", totalDetail: "2048 GB", accounts: 4, used: "1.67 TB", usedPercent: 83.6, available: "335.6 GB", freePercent: 16.4, fullDate: "July 2027", savings: "418.6 GB" },
   "Google Drive": { total: "1.00 TB", totalDetail: "1024 GB", accounts: 1, used: "842.6 GB", usedPercent: 82.3, available: "181.4 GB", freePercent: 17.7, fullDate: "August 2027", savings: "180.0 GB" },
@@ -67,7 +131,10 @@ const appState = {
   liveError: "",
   selectedFiles: new Set(),
   dismissedDuplicates: new Set(),
-  chartPeriod: "6 months"
+  chartPeriod: "6 months",
+  serverProvider: "All providers",
+  serverScanned: false,
+  serverReviews: {}
 };
 
 const viewTitles = {
@@ -76,7 +143,8 @@ const viewTitles = {
   duplicates: ["Duplicates", "Spot the extra copies.", "Review possible duplicates before deciding what to keep."],
   forecast: ["Forecast", "Plan ahead with confidence.", "A simple estimate based on the storage trend in this sample dataset."],
   simulator: ["Savings simulator", "What if you made some room?", "Select files to estimate potential storage savings."],
-  assistant: ["AI assistant", "A little help with your cloud.", "Ask a question about storage or try one of the prompts."]
+  assistant: ["AI assistant", "A little help with your cloud.", "Ask a question about storage or try one of the prompts."],
+  "server-cost": ["Server cost assistant", "Find idle capacity before it costs more.", "Review example usage signals and safer options. Nothing changes automatically."]
 };
 
 function icon(name, className = "") {
@@ -353,7 +421,92 @@ function assistantView() {
   return `<div class="assistant-layout"><section class="panel chat-panel"><div class="chat-header"><span class="assistant-avatar">${icon("sparkles")}</span><div><strong>CloudGuard guide</strong><small>Preview assistant · uses sample data</small></div></div>
       <div class="chat-messages" id="chat-messages"><div class="chat-message">Hi Sam! I can help explain the <strong>sample storage dashboard</strong>. Ask about large files, possible duplicates, or the storage estimate. This preview doesn't access live accounts.</div></div>
       <form class="chat-form" id="chat-form"><input id="chat-input" type="text" placeholder="Ask a storage question..." aria-label="Ask the storage assistant" autocomplete="off" /><button type="submit" aria-label="Send message">${icon("send")}</button></form></section>
-      <aside class="panel suggestion-panel"><h3>Try asking</h3><button class="suggestion-chip" type="button" data-prompt="What are my largest files?">What are my largest files?</button><button class="suggestion-chip" type="button" data-prompt="How much space is available?">How much space is available?</button><button class="suggestion-chip" type="button" data-prompt="How does the forecast work?">How does the forecast work?</button><button class="suggestion-chip" type="button" data-prompt="What duplicates should I review?">What duplicates should I review?</button><p class="assistant-disclaimer">Responses are generated from this prototype's sample data, not a connected AI service.</p></aside></div>`;
+      <aside class="panel suggestion-panel"><h3>Try asking</h3><button class="suggestion-chip" type="button" data-prompt="What are my largest files?">What are my largest files?</button><button class="suggestion-chip" type="button" data-prompt="How much space is available?">How much space is available?</button><button class="suggestion-chip" type="button" data-prompt="How does the forecast work?">How does the forecast work?</button><button class="suggestion-chip" type="button" data-prompt="What duplicates should I review?">What duplicates should I review?</button><button class="suggestion-chip" type="button" data-view="server-cost">Review sample server costs</button><p class="assistant-disclaimer">Responses are generated from this prototype's sample data, not a connected AI service.</p></aside></div>`;
+}
+
+function serverCostView() {
+  const visibleServers = sampleServers.filter((server) => appState.serverProvider === "All providers" || server.provider === appState.serverProvider);
+  const monthlySpend = visibleServers.reduce((total, server) => total + server.monthlyCost, 0);
+  const savingsOpportunity = visibleServers.reduce((total, server) => total + server.potentialSavings, 0);
+  const reviewCount = visibleServers.filter((server) => server.potentialSavings > 0).length;
+  const pendingDecisions = visibleServers.filter((server) => server.potentialSavings > 0 && !appState.serverReviews[server.id]).length;
+  const serverCards = visibleServers.map((server) => {
+    const review = appState.serverReviews[server.id];
+    const status = review === "approved"
+      ? "Plan approved · demo only"
+      : review === "declined"
+        ? "Kept unchanged · demo only"
+        : server.potentialSavings > 0
+          ? "Review candidate"
+          : "Active traffic";
+    const statusClass = review ? "reviewed" : server.potentialSavings > 0 ? "review" : "active";
+    const estimatedSavings = server.potentialSavings
+      ? `$${server.potentialSavings}/mo sample estimate`
+      : "No savings suggested";
+    return `<article class="server-resource-card">
+      <div class="server-resource-head"><div><strong>${server.name}</strong><small>${server.provider} · ${server.instanceType} · ${server.region} · ${server.environment}</small></div><span class="server-status ${statusClass}">${status}</span></div>
+      <div class="server-metrics">
+        <div><span>30-day avg CPU</span><strong>${server.averageCpu}</strong></div>
+        <div><span>Network activity</span><strong>${server.network}</strong></div>
+        <div><span>Last user request</span><strong>${server.lastRequest}</strong></div>
+        <div><span>Monthly cost</span><strong>$${server.monthlyCost}</strong></div>
+      </div>
+      <div class="server-recommendation"><strong>${server.recommendation}</strong><p>${server.reason}</p></div>
+      <div class="server-card-footer"><span>${estimatedSavings}</span><button class="button button-secondary" type="button" data-action="review-server" data-server-id="${server.id}">Review recommendation</button></div>
+    </article>`;
+  }).join("");
+
+  return `<div class="server-cost-view">
+    <div class="server-demo-banner"><span class="server-demo-mark">${icon("server")}</span><div><strong>REFERENCE MODE · FICTIONAL SERVER DATA</strong><p>No cloud account is connected here. These example metrics are not live, and this assistant cannot transfer, stop, or delete resources.</p></div></div>
+    <section class="panel server-input-panel">
+      <div class="panel-heading"><div><h2>Example inputs</h2><p>Pre-filled for a future server inventory integration.</p></div><span class="source-pill"><i></i>Last 30 days · sample</span></div>
+      <form class="server-analysis-form" id="server-analysis-form">
+        <label class="server-field"><span>Example cloud account</span><input type="text" value="northwind-enterprise-demo" readonly /></label>
+        <label class="server-field"><span>Provider</span><select id="server-provider"><option value="All providers" ${appState.serverProvider === "All providers" ? "selected" : ""}>All providers</option><option value="AWS" ${appState.serverProvider === "AWS" ? "selected" : ""}>AWS</option><option value="Azure" ${appState.serverProvider === "Azure" ? "selected" : ""}>Azure</option><option value="GCP" ${appState.serverProvider === "GCP" ? "selected" : ""}>Google Cloud</option></select></label>
+        <div class="server-field"><span>Usage window</span><strong class="server-window-value">Last 30 days (example)</strong></div>
+        <button class="button button-primary" type="submit">${icon("refresh")}Analyze sample inventory</button>
+      </form>
+      <p class="server-analysis-status" role="status">${appState.serverScanned ? `Sample analysis complete for ${appState.serverProvider}. No cloud provider was contacted.` : "Example values are ready. Analyze to review the sample usage signals."}</p>
+    </section>
+    <div class="stats-grid server-summary-grid">
+      <article class="stat-card"><div class="stat-top"><span>SAMPLE SERVERS</span><span class="stat-icon">${icon("server")}</span></div><div class="stat-value">${visibleServers.length}</div><div class="stat-foot">Example inventory only</div></article>
+      <article class="stat-card"><div class="stat-top"><span>EXAMPLE MONTHLY SPEND</span><span class="stat-icon">${icon("database")}</span></div><div class="stat-value">$${monthlySpend.toLocaleString("en-US")}<small>/mo</small></div><div class="stat-foot">Fictional provider costs</div></article>
+      <article class="stat-card"><div class="stat-top"><span>REVIEW OPPORTUNITY</span><span class="stat-icon">${icon("sparkles")}</span></div><div class="stat-value">$${savingsOpportunity.toLocaleString("en-US")}<small>/mo*</small></div><div class="stat-foot">${reviewCount} sample recommendation${reviewCount === 1 ? "" : "s"} · not guaranteed</div></article>
+      <article class="stat-card"><div class="stat-top"><span>DECISIONS REQUIRED</span><span class="stat-icon">${icon("lock")}</span></div><div class="stat-value">${pendingDecisions}</div><div class="stat-foot">Human review before any change</div></article>
+    </div>
+    <p class="server-estimate-note">* Sample estimates only; transfer, storage-target, contract, and migration costs are not included.</p>
+    <section class="panel server-inventory-panel">
+      <div class="panel-heading"><div><h2>Usage signals and recommendations</h2><p>Low CPU alone does not prove a server is unused. Check requests, jobs, queues, storage, schedules, and owners.</p></div><span class="source-pill"><i></i>${visibleServers.length} sample resources</span></div>
+      <div class="server-resource-list">${serverCards || `<p class="empty-state">No sample servers match this provider.</p>`}</div>
+    </section>
+    <div class="server-lower-grid">
+      <section class="panel server-migration-panel">
+        <div class="panel-heading"><div><h2>Example migration before retirement</h2><p>Sample plan · legacy-fileshare-01 · 1.8 TB</p></div><span class="source-pill"><i></i>Not started</span></div>
+        <div class="server-migration-route"><span><small>Source</small><strong>GCP · legacy-fileshare-01</strong></span><span class="migration-arrow" aria-hidden="true">→</span><span><small>Example target</small><strong>Azure Files · review first</strong></span></div>
+        <ol class="server-checklist"><li>Confirm owner, dependencies, data class, region, and transfer cost.</li><li>Snapshot the source and copy approved files with permissions.</li><li>Compare checksums; test application access and restore from backup.</li><li>Only after a monitored verification window, review retiring the old server.</li></ol>
+        <button class="button button-secondary" type="button" data-action="review-server" data-server-id="gcp-legacy-fileshare">Review sample migration plan</button>
+      </section>
+      <aside class="panel server-safety-panel"><span class="server-safety-icon">${icon("lock")}</span><h2>Nothing changes without review</h2><ul><li>Confirm the service owner and business impact.</li><li>Check peak usage, scheduled jobs, autoscaling, and dependencies.</li><li>Back up and verify data before migration or retirement.</li><li>Get explicit approval before any real stop, transfer, or deletion.</li></ul><p>This prototype has no server APIs. Review buttons only record a local demo decision.</p></aside>
+    </div>
+  </div>`;
+}
+
+function reviewServer(serverId) {
+  const server = sampleServers.find((item) => item.id === serverId);
+  if (!server) {
+    console.error("Could not find the requested sample server.", serverId);
+    showToast("That sample server could not be found.");
+    return;
+  }
+  const isMigration = server.id === "gcp-legacy-fileshare";
+  const extra = `<div class="server-review-details">
+    <p><strong>Suggested next step:</strong> ${server.recommendation}</p>
+    <p>${server.reason}</p>
+    ${isMigration ? "<p><strong>Migration safeguards:</strong> snapshot first, copy approved files and permissions, verify checksums, test restore and application access, then keep the source available through a monitored rollback window.</p>" : "<p><strong>Before changing anything:</strong> confirm the owner, dependencies, scheduled work, alerts, backups, and a rollback plan.</p>"}
+    <div class="server-review-actions"><button class="button button-primary" type="button" data-action="approve-server-plan" data-server-id="${server.id}">Record approval · demo only</button><button class="button button-secondary" type="button" data-action="decline-server-plan" data-server-id="${server.id}">Keep server unchanged</button></div>
+    <div class="modal-notice">This records a sample decision in this page only. It will not transfer files, stop a server, or delete anything.</div>
+  </div>`;
+  showModal(`Review ${server.name}`, `Example only · $${server.monthlyCost}/month estimated sample cost · ${server.provider}. No live usage was checked.`, extra);
 }
 
 async function refreshLiveStorage(notify = false) {
@@ -394,6 +547,11 @@ function updateDataSourceStatus() {
   const label = document.getElementById("data-source-status");
   const dot = document.getElementById("data-source-dot");
   if (!label || !dot) return;
+  if (appState.view === "server-cost") {
+    label.textContent = "Server assistant · Sample data only";
+    dot.className = "demo-dot";
+    return;
+  }
   const mode = appState.liveStorage.mode;
   if (mode === "demo") {
     label.textContent = "Preview mode · Sample data only";
@@ -421,6 +579,10 @@ function render() {
   const [title] = viewTitles[appState.view];
   document.getElementById("breadcrumb-current").textContent = title;
   updateDataSourceStatus();
+  const serverView = appState.view === "server-cost";
+  document.querySelector(".provider-tabs").hidden = serverView;
+  document.querySelector(".search-box").hidden = serverView;
+  document.querySelector(".mobile-search").hidden = serverView;
   document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === appState.view));
   document.querySelectorAll(".provider-tab").forEach((button) => {
     const active = button.dataset.provider === appState.provider;
@@ -440,7 +602,8 @@ function render() {
     duplicates: duplicatesView,
     forecast: forecastView,
     simulator: simulatorView,
-    assistant: assistantView
+    assistant: assistantView,
+    "server-cost": serverCostView
   }[appState.view]();
   document.getElementById("view-container").innerHTML = `${headingMarkup()}${body}`;
   const selectAll = document.getElementById("select-all-files");
@@ -512,7 +675,7 @@ function connectModal() {
 }
 
 function openNavigationModal() {
-  const navIcons = { overview: "grid", files: "file", duplicates: "copy", forecast: "chart", simulator: "sliders", assistant: "sparkles" };
+  const navIcons = { overview: "grid", files: "file", duplicates: "copy", forecast: "chart", simulator: "sliders", assistant: "sparkles", "server-cost": "server" };
   const links = Object.entries(viewTitles).map(([view, [title]]) => `<button class="modal-nav-link ${appState.view === view ? "active" : ""}" type="button" data-view="${view}"><span class="nav-icon">${icon(navIcons[view])}</span>${title}</button>`).join("");
   showModal("Navigate CloudGuard", "Choose a workspace view.", `<nav class="modal-nav-list" aria-label="Workspace views">${links}</nav>`);
 }
@@ -537,6 +700,9 @@ function respondToQuestion(question) {
   if (text.includes("duplicate") || text.includes("copy") || text.includes("same")) {
     const groups = duplicateGroups.filter((group) => !appState.dismissedDuplicates.has(group.id) && (appState.provider === "All Providers" || group.providers.includes(appState.provider)));
     return `There are <strong>${groups.length} possible duplicate groups</strong> in the sample. They're only candidates; compare files in the cloud provider before deciding what to keep.`;
+  }
+  if (text.includes("server") || text.includes("instance") || text.includes("idle") || text.includes("vm")) {
+    return "Open <strong>Server cost assistant</strong> to review fictional AWS, Azure, and Google Cloud usage examples. This preview does not inspect live servers or perform any action.";
   }
   if (text.includes("delete") || text.includes("remove")) {
     return "CloudGuard never deletes files automatically. This preview doesn't access or change files; in a real app, you'd review and confirm any action yourself.";
@@ -628,6 +794,21 @@ document.addEventListener("click", (event) => {
     appState.dismissedDuplicates.add(button.dataset.group);
     render();
     showToast("Removed this suggestion from the sample review list.");
+  } else if (action === "review-server") {
+    reviewServer(button.dataset.serverId);
+  } else if (action === "approve-server-plan" || action === "decline-server-plan") {
+    const server = sampleServers.find((item) => item.id === button.dataset.serverId);
+    if (!server) {
+      console.error("Could not find the requested sample server.", button.dataset.serverId);
+      showToast("That sample server could not be found.");
+      return;
+    }
+    appState.serverReviews[server.id] = action === "approve-server-plan" ? "approved" : "declined";
+    document.getElementById("app-modal").close();
+    render();
+    showToast(action === "approve-server-plan"
+      ? "Sample approval recorded. No cloud resource was changed."
+      : "Sample recommendation dismissed. The server was not changed.");
   } else if (action === "duplicate-details") {
     const group = duplicateGroups.find((item) => item.id === button.dataset.group);
     if (group) showModal("Compare possible copies", `${group.name}: ${group.info}. These sample details aren't enough to confirm the files are identical. Check the provider's file details before making a decision.`, `<div class="modal-notice">No files were opened, changed, or deleted.</div>`);
@@ -667,6 +848,15 @@ document.addEventListener("change", (event) => {
   } else if (target.matches(".filter-select")) {
     appState.provider = target.value;
     render();
+  } else if (target.id === "server-provider") {
+    const validProviders = ["All providers", "AWS", "Azure", "GCP"];
+    if (!validProviders.includes(target.value)) {
+      showToast("Choose a listed cloud provider.");
+      return;
+    }
+    appState.serverProvider = target.value;
+    appState.serverScanned = false;
+    render();
   }
 });
 
@@ -679,6 +869,13 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("submit", (event) => {
+  if (event.target.id === "server-analysis-form") {
+    event.preventDefault();
+    appState.serverScanned = true;
+    render();
+    showToast("Sample inventory reviewed. No cloud provider was contacted.");
+    return;
+  }
   if (event.target.id !== "chat-form") return;
   event.preventDefault();
   const input = document.getElementById("chat-input");

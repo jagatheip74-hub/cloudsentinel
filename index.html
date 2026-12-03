@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#080d18" />
     <meta
       name="description"
-      content="CloudGuard AI helps you understand cloud storage with a clear, privacy-first dashboard."
+      content="CloudGuard AI helps you understand cloud storage and review example server-cost recommendations in a clear, privacy-first dashboard."
     />
-    <title>CloudGuard AI — Storage dashboard</title>
+    <title>CloudGuard AI — Storage and server assistant</title>
     <link rel="stylesheet" href="./styles.css" />
     <script src="./app.js" defer></script>
   </head>
@@ -55,13 +55,16 @@
           <button class="nav-link" type="button" data-view="assistant">
             <span class="nav-icon" data-icon="sparkles"></span><span>AI assistant</span><span class="nav-new">NEW</span>
           </button>
+          <button class="nav-link" type="button" data-view="server-cost">
+            <span class="nav-icon" data-icon="server"></span><span>Server cost assistant</span><span class="nav-new">NEW</span>
+          </button>
         </nav>
 
         <div class="sidebar-spacer"></div>
         <section class="privacy-card">
           <span class="privacy-icon" data-icon="lock"></span>
           <strong>Your files stay yours.</strong>
-          <p>CloudGuard never deletes files. You stay in control of every action.</p>
+          <p>CloudGuard never changes cloud resources automatically. You review every plan.</p>
           <button class="text-button" type="button" data-action="privacy">How we protect you <span aria-hidden="true">→</span></button>
         </section>
         <div class="profile-row">
@@ -103,7 +106,7 @@
         <div id="view-container" class="view-container"></div>
         <footer class="app-footer">
           <span><i class="demo-dot" id="data-source-dot"></i><span id="data-source-status">Preview mode · Sample data only</span></span>
-          <span>CloudGuard AI <span class="footer-separator">·</span> Your Cloud Storage, Smarter and Safer.</span>
+          <span>CloudGuard AI <span class="footer-separator">·</span> Your Cloud Storage and Servers, Under Control.</span>
         </footer>
       </main>
     </div>

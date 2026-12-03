@@ -50,9 +50,15 @@ If you change `PORT`, also update both provider redirect URIs in `.env` and in t
 
 - In live mode, Apple iCloud is shown as unsupported because Apple does not offer a public API for third-party apps to inspect a user's overall iCloud Drive quota. The standalone sample preview still contains fictional values for visual testing.
 - Google and Microsoft integrations read quota only. They do not list, download, move, or delete files.
-- The file list, duplicate suggestions, breakdown chart, forecast, savings simulator, and assistant remain explicitly labeled sample features; they are not based on connected accounts.
+- The file list, duplicate suggestions, breakdown chart, forecast, savings simulator, and storage assistant remain explicitly labeled sample features; they are not based on connected accounts.
 - Disconnecting removes the provider token from the current local session. Revoke the app's consent separately in the provider account's security settings.
 - The included Express in-memory session store is for local development only. Before production deployment, configure HTTPS, a durable secure session store, encrypted token storage, appropriate OAuth app verification, and operational security controls.
+
+## Server cost assistant preview
+
+The **Server cost assistant** is an additional sample-only view with fictional AWS, Azure, and Google Cloud instances, usage signals, monthly costs, and recommendations. The example account and 30-day usage window are pre-filled for reference. No server inventory or monitoring APIs are connected, so the analysis button only filters and summarizes the local examples.
+
+Review buttons can record an approval or dismissal in the current page, but they never stop a server, transfer files, or delete resources. A real integration would need owner and dependency checks, schedule and traffic review, backups, verified file checksums, restore tests, cost/egress estimates, and explicit human approval before any change API is called.
 
 ## Smart Cloud starter
 
