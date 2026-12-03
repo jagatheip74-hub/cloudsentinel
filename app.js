@@ -1,0 +1,476 @@
+const icons = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  file: '<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7M8 14h8M8 17h6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>',
+  sliders: '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>',
+  sparkles: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1 2.5 2.5 1-2.5 1L19 21l-1-2.5-2.5-1 2.5-1L19 14ZM5 3l.7 1.8L7.5 5.5l-1.8.7L5 8l-.7-1.8-1.8-.7 1.8-.7L5 3Z"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+  cloud: '<path d="M20 16.2A4.8 4.8 0 0 0 18 7h-1.3A7 7 0 0 0 3 10.5 4.5 4.5 0 0 0 4.5 19H18"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  harddrive: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14h18m-5 2h.01M7 16h.01"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+  play: '<path d="m8 5 12 7-12 7V5Z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-3v10l-4-3"/>',
+  archive: '<path d="M3 4h18v5H3zM5 9v11h14V9m-8 4h4"/>',
+  document: '<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7M8 14h8m-8 3h8"/>',
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>',
+  plus: '<path d="M12 5v14m-7-7h14"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  close: '<path d="m18 6-12 12M6 6l12 12"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+
+const files = [
+  { id: "f1", name: "Product-launch-final.mp4", kind: "video", size: 2.4, displaySize: "2.4 GB", modified: "Today", source: "Google Drive", duplicate: false },
+  { id: "f2", name: "Family-vacation-2024.zip", kind: "archive", size: 1.8, displaySize: "1.8 GB", modified: "May 12, 2025", source: "OneDrive", duplicate: true },
+  { id: "f3", name: "Studio-session-raw.mov", kind: "video", size: 1.2, displaySize: "1.2 GB", modified: "Apr 28, 2025", source: "Google Drive", duplicate: false },
+  { id: "f4", name: "DSC_0482-original.jpg", kind: "image", size: 845, displaySize: "845 MB", modified: "Apr 22, 2025", source: "Google Drive", duplicate: true },
+  { id: "f5", name: "Q4-campaign-assets.zip", kind: "archive", size: 712, displaySize: "712 MB", modified: "Mar 03, 2025", source: "OneDrive", duplicate: false },
+  { id: "f6", name: "Workshop-recording.mp4", kind: "video", size: 654, displaySize: "654 MB", modified: "Feb 16, 2025", source: "Google Drive", duplicate: true },
+  { id: "f7", name: "Brand-photography-library", kind: "folder", size: 512, displaySize: "512 MB", modified: "Jan 30, 2025", source: "OneDrive", duplicate: false },
+  { id: "f8", name: "Annual-report-design.psd", kind: "document", size: 438, displaySize: "438 MB", modified: "Jan 11, 2025", source: "Google Drive", duplicate: false },
+  { id: "f9", name: "Wedding-highlights-album", kind: "image", size: 386, displaySize: "386 MB", modified: "Dec 01, 2025", source: "Google Photos", duplicate: false },
+  { id: "f10", name: "Mountain-trail-collection", kind: "image", size: 274, displaySize: "274 MB", modified: "Nov 18, 2025", source: "Google Photos", duplicate: false },
+  { id: "f11", name: "iCloud-device-backup.zip", kind: "archive", size: 221, displaySize: "221 MB", modified: "Nov 29, 2025", source: "iCloud", duplicate: false },
+  { id: "f12", name: "Shared-album-export.zip", kind: "archive", size: 198, displaySize: "198 MB", modified: "Oct 16, 2025", source: "iCloud", duplicate: false }
+];
+
+const duplicateGroups = [
+  { id: "d1", name: "Family-vacation-2024.zip", info: "2 matching copies · Google Drive and OneDrive", size: "1.8 GB", count: 2, providers: ["Google Drive", "OneDrive"] },
+  { id: "d2", name: "DSC_0482-original.jpg", info: "3 visually similar photos · Google Drive", size: "1.1 GB", count: 3, providers: ["Google Drive"] },
+  { id: "d3", name: "Workshop-recording.mp4", info: "2 matching copies · Google Drive", size: "654 MB", count: 2, providers: ["Google Drive"] },
+  { id: "d4", name: "Q1-presentation-final.pptx", info: "2 matching copies · OneDrive", size: "186 MB", count: 2, providers: ["OneDrive"] }
+];
+
+const providerMetrics = {
+  "All Providers": { total: "2.00 TB", totalDetail: "2048 GB", accounts: 4, used: "1.67 TB", usedPercent: 83.6, available: "335.6 GB", freePercent: 16.4, fullDate: "July 2027", savings: "418.6 GB" },
+  "Google Drive": { total: "1.00 TB", totalDetail: "1024 GB", accounts: 1, used: "842.6 GB", usedPercent: 82.3, available: "181.4 GB", freePercent: 17.7, fullDate: "August 2027", savings: "180.0 GB" },
+  "Google Photos": { total: "200 GB", totalDetail: "200 GB", accounts: 1, used: "184 GB", usedPercent: 92, available: "16 GB", freePercent: 8, fullDate: "March 2027", savings: "126.0 GB" },
+  OneDrive: { total: "700 GB", totalDetail: "700 GB", accounts: 1, used: "574.2 GB", usedPercent: 82, available: "125.8 GB", freePercent: 18, fullDate: "September 2027", savings: "95.0 GB" },
+  iCloud: { total: "124 GB", totalDetail: "124 GB", accounts: 1, used: "111.6 GB", usedPercent: 90, available: "12.4 GB", freePercent: 10, fullDate: "February 2027", savings: "17.6 GB" }
+};
+
+const appState = {
+  view: "overview",
+  query: "",
+  provider: "All Providers",
+  lastSync: new Date(Date.now() - 2 * 60 * 1000),
+  selectedFiles: new Set(),
+  dismissedDuplicates: new Set(),
+  chartPeriod: "6 months"
+};
+
+const viewTitles = {
+  overview: ["Overview", "Your storage, under control.", "Here's the latest picture of your sample storage data."],
+  files: ["Large files", "Find your space hogs.", "A quick look at the biggest files across your connected accounts."],
+  duplicates: ["Duplicates", "Spot the extra copies.", "Review possible duplicates before deciding what to keep."],
+  forecast: ["Forecast", "Plan ahead with confidence.", "A simple estimate based on the storage trend in this sample dataset."],
+  simulator: ["Savings simulator", "What if you made some room?", "Select files to estimate potential storage savings."],
+  assistant: ["AI assistant", "A little help with your cloud.", "Ask a question about storage or try one of the prompts."]
+};
+
+function icon(name, className = "") {
+  return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.file}</svg>`;
+}
+
+function formatSyncTime(date) {
+  const mins = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+  if (mins < 1) return "just now";
+  if (mins === 1) return "1 min ago";
+  return `${mins} min ago`;
+}
+
+function formatDate(date) {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function filteredFiles() {
+  const query = appState.query.trim().toLowerCase();
+  return files.filter((file) => {
+    const matchesProvider = appState.provider === "All Providers" || file.source === appState.provider;
+    const matchesQuery = !query || `${file.name} ${file.source} ${file.kind}`.toLowerCase().includes(query);
+    return matchesProvider && matchesQuery;
+  });
+}
+
+function fileIcon(file) {
+  const type = file.kind === "folder" ? "folder" : file.kind === "video" ? "video" : file.kind === "image" ? "image" : file.kind === "archive" ? "archive" : "document";
+  return `<span class="file-type-icon ${file.kind}">${icon(type)}</span>`;
+}
+
+function sourceMarkup(source) {
+  const oneDrive = source === "OneDrive";
+  return `<span class="source-pill ${oneDrive ? "onedrive" : ""}"><i></i>${source}</span>`;
+}
+
+function fileTable(items, options = {}) {
+  const { selectable = false, actions = false } = options;
+  if (!items.length) return `<div class="empty-state">No files match your search. Try another name or clear the search.</div>`;
+  const rows = items.map((file) => `
+    <tr>
+      ${selectable ? `<td><input class="file-check" type="checkbox" data-select-file="${file.id}" aria-label="Select ${file.name}" ${appState.selectedFiles.has(file.id) ? "checked" : ""}></td>` : ""}
+      <td><div class="file-cell">${fileIcon(file)}<span class="file-name-wrap">${file.name}<small>${file.kind === "folder" ? "Folder" : file.kind[0].toUpperCase() + file.kind.slice(1)}</small></span></div></td>
+      <td class="file-size">${file.displaySize}</td>
+      <td>${file.modified}</td>
+      <td>${sourceMarkup(file.source)}</td>
+      ${actions ? `<td><button class="file-actions" type="button" data-action="file-info" data-file="${file.id}" aria-label="File details for ${file.name}">•••</button></td>` : ""}
+    </tr>`).join("");
+  return `<div class="table-wrap"><table class="files-table"><thead><tr>${selectable ? "<th><input class=\"file-check\" id=\"select-all-files\" type=\"checkbox\" aria-label=\"Select all files\"></th>" : ""}<th>FILE NAME</th><th>SIZE</th><th>LAST MODIFIED</th><th>STORAGE</th>${actions ? "<th></th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function chartSvg(isForecast = false) {
+  const allValues = [48, 47, 53, 55, 58, 60, 63, 66, 70, 72, 76, 80];
+  const values = isForecast || appState.chartPeriod === "12 months" ? allValues : allValues.slice(-6);
+  const width = 560;
+  const height = 145;
+  const left = 34;
+  const right = 550;
+  const bottom = 119;
+  const point = (value, index) => {
+    const x = left + index * ((right - left) / (values.length - 1));
+    const y = bottom - (value - 40) * 2.15;
+    return [x, y];
+  };
+  const observedCount = values.length === 6 ? 4 : 9;
+  const past = values.slice(0, observedCount);
+  const pastPoints = past.map((value, index) => point(value, index));
+  const fullPoints = values.map((value, index) => point(value, index));
+  const path = (points) => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const areaPath = `${path(pastPoints)} L${pastPoints[pastPoints.length - 1][0]} ${bottom} L${left} ${bottom} Z`;
+  const forecastPoints = [fullPoints[observedCount - 1], ...fullPoints.slice(observedCount)];
+  const xLabels = values.length === 6 ? ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"] : ["Jan", "Mar", "May", "Jul", "Sep", "Nov"];
+  const labelPositions = xLabels.map((_, index) => left + index * ((right - left) / (xLabels.length - 1)));
+  return `<svg class="usage-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${isForecast ? "Illustrative storage capacity forecast chart" : `Illustrative cloud storage usage over ${appState.chartPeriod}`}">
+    <defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#98cdaa" stop-opacity=".35"/><stop offset="100%" stop-color="#98cdaa" stop-opacity=".02"/></linearGradient></defs>
+    <line class="chart-grid" x1="${left}" y1="18" x2="${right}" y2="18"/><line class="chart-grid" x1="${left}" y1="53" x2="${right}" y2="53"/><line class="chart-grid" x1="${left}" y1="88" x2="${right}" y2="88"/><line class="chart-grid" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>
+    <text class="chart-label" x="0" y="21">1 TB</text><text class="chart-label" x="0" y="56">750</text><text class="chart-label" x="0" y="91">500</text><text class="chart-label" x="0" y="122">250</text>
+    <path class="chart-area" d="${areaPath}"/><path class="chart-line" d="${path(pastPoints)}"/><path class="chart-forecast" d="${path(forecastPoints)}"/>
+    <circle class="chart-dot" cx="${pastPoints[pastPoints.length - 1][0]}" cy="${pastPoints[pastPoints.length - 1][1]}" r="3.5"/>
+    ${xLabels.map((label, index) => `<text class="chart-label" x="${labelPositions[index]}" y="139" text-anchor="${index === 0 ? "start" : index === xLabels.length - 1 ? "end" : "middle"}">${label}</text>`).join("")}
+  </svg>`;
+}
+
+function headingMarkup() {
+  if (appState.view === "overview") return "";
+  const [title, heading, subtitle] = viewTitles[appState.view];
+  return `<div class="page-heading"><div><p class="eyebrow">${title.toUpperCase()}</p><h1>${heading}</h1><p class="page-subtitle">${subtitle}</p></div></div>`;
+}
+
+function overviewView() {
+  const metrics = providerMetrics[appState.provider];
+  const providerName = appState.provider === "All Providers" ? "All Cloud Providers" : appState.provider;
+  const list = filteredFiles().slice(0, 4);
+  return `
+    <section class="welcome-card">
+      <div class="welcome-badge">${icon("sparkles")}AI Storage Intelligence Engine Active <span>•</span> ${providerName}</div>
+      <div class="welcome-copy">
+        <h1>Good Morning, Welcome to <span>CloudGuard AI</span></h1>
+        <p>Your cloud storage, smarter and safer. Reviewing <strong>${providerName}</strong> simulated telemetry — zero files are ever modified without your explicit confirmation.</p>
+        <div class="welcome-actions">
+          <button class="button button-primary" type="button" data-view="simulator">${icon("sparkles")}Review ${metrics.savings} Savings</button>
+          <button class="button button-secondary" type="button" data-view="assistant">${icon("sparkles")}Ask CloudGuard AI</button>
+        </div>
+      </div>
+      <div class="sync-status"><i></i>Synced ${formatSyncTime(appState.lastSync)} <button type="button" data-action="refresh">Refresh</button></div>
+    </section>
+    <div class="stats-grid">
+      <article class="stat-card total-storage-card"><div class="stat-top"><span>TOTAL CLOUD STORAGE</span><span class="stat-icon">${icon("cloud")}</span></div><div class="stat-value">${metrics.total} <small>(${metrics.totalDetail})</small></div><div class="stat-foot"><span>${metrics.accounts} Connected Accounts</span><span class="demo-label">DEMO DATA</span></div></article>
+      <article class="stat-card used-storage-card"><div class="stat-top"><span>STORAGE USED</span><span class="stat-icon">${icon("harddrive")}</span></div><div class="stat-value">${metrics.used}<strong>${metrics.usedPercent}%</strong></div><div class="storage-progress" role="img" aria-label="${metrics.usedPercent}% of storage used"><i style="width:${metrics.usedPercent}%"></i></div></article>
+      <article class="stat-card available-storage-card"><div class="stat-top"><span>AVAILABLE STORAGE</span><span class="stat-icon">${icon("lock")}</span></div><div class="stat-value">${metrics.available}<small>(${metrics.freePercent}% free)</small></div><div class="stat-foot">Est. full in <strong>${metrics.fullDate}</strong></div></article>
+      <article class="stat-card savings-card"><div class="stat-top"><span>POTENTIAL SPACE SAVINGS</span><span class="stat-icon">${icon("sparkles")}</span></div><div class="stat-value">${metrics.savings}</div><button class="savings-link" type="button" data-view="simulator">Inspect safe cleanup candidates ${icon("arrow")}</button></article>
+    </div>
+    <div class="dashboard-grid">
+      <section class="panel storage-panel">
+        <div class="panel-heading"><div><h2>Storage Breakdown</h2><p>Usage mix and storage history for ${providerName}</p></div><select class="period-select" aria-label="Chart period" data-action="chart-period"><option>6 months</option><option>12 months</option></select></div>
+        <div class="storage-visuals"><div class="chart-wrap"><div class="chart-legend"><span class="legend-key"><i></i>Used storage</span><span class="legend-key forecast"><i></i>Forecast</span></div>${chartSvg()}</div>
+          <div class="usage-breakdown"><div class="donut" role="img" aria-label="Storage categories: videos 42 percent, photos 27 percent, documents 17 percent, other 14 percent"><div class="donut-hole"><strong>84%</strong><small>in use</small></div></div><div class="category-list"><div class="category-row"><i></i><span>Videos</span><strong>42%</strong></div><div class="category-row"><i></i><span>Photos</span><strong>27%</strong></div><div class="category-row"><i></i><span>Documents</span><strong>17%</strong></div><div class="category-row"><i></i><span>Other</span><strong>14%</strong></div></div></div>
+        </div>
+      </section>
+      <section class="panel recommendation-panel">
+        <div class="panel-heading"><div><h2>Smart recommendations</h2><p>Small steps, more breathing room</p></div><button class="view-all" type="button" data-view="assistant">View all →</button></div>
+        <article class="recommendation-card"><span class="recommendation-icon">${icon("video")}</span><div class="recommendation-copy"><strong>Review old video exports</strong><p>3 large videos haven't been opened in over a year.</p><button type="button" data-view="files">Review files →</button></div></article>
+        <article class="recommendation-card amber"><span class="recommendation-icon">${icon("copy")}</span><div class="recommendation-copy"><strong>Possible duplicate copies</strong><p>We found 4 groups that may contain duplicates.</p><button type="button" data-view="duplicates">Review matches →</button></div></article>
+        <article class="recommendation-card blue"><span class="recommendation-icon">${icon("folder")}</span><div class="recommendation-copy"><strong>Make a little room</strong><p>Moving archived files could free up useful space.</p><button type="button" data-view="simulator">Try the simulator →</button></div></article>
+      </section>
+    </div>
+    <section class="panel files-panel">
+      <div class="files-panel-head"><div><h2>Largest files</h2><p>Your biggest space users, ready for a closer look</p></div><button class="view-all" type="button" data-view="files">See all files →</button></div>
+      ${fileTable(list)}
+      <div class="table-footer"><span>Showing ${list.length} of ${filteredFiles().length} sample files</span><span>Files are never changed automatically.</span></div>
+    </section>
+    <div class="recommendation-strip"><span class="strip-icon">${icon("sparkles")}</span><p><strong>A note about this preview:</strong> usage, files, and recommendations are illustrative sample data. Cloud accounts aren't connected yet.</p><button class="button button-secondary" type="button" data-action="connect">Explore account setup ${icon("arrow")}</button></div>`;
+}
+
+function filesView() {
+  const matching = filteredFiles();
+  const providers = ["All Providers", "Google Drive", "Google Photos", "OneDrive", "iCloud"];
+  return `<section class="panel content-panel"><div class="panel-heading"><div><h2>Largest files</h2><p>Sorted by size · ${matching.length} sample ${matching.length === 1 ? "file" : "files"}</p></div><select class="filter-select" aria-label="Filter by cloud account">${providers.map((provider) => `<option value="${provider}" ${appState.provider === provider ? "selected" : ""}>${provider}</option>`).join("")}</select></div>
+    <div class="content-toolbar"><p>Review files here; CloudGuard never moves or deletes anything for you.</p><span class="source-pill"><i></i>Sample data</span></div>${fileTable(matching, { actions: true })}</section>
+    <div class="recommendation-strip"><span class="strip-icon">${icon("sparkles")}</span><p><strong>Tip:</strong> Start with files you recognize and no longer need. Age or size alone doesn't mean a file is safe to remove.</p></div>`;
+}
+
+function duplicatesView() {
+  const visible = duplicateGroups.filter((group) => !appState.dismissedDuplicates.has(group.id) && (appState.provider === "All Providers" || group.providers.includes(appState.provider)));
+  const groups = visible.map((group) => `<article class="duplicate-group"><span class="group-icon">${icon("copy")}</span><div class="duplicate-info"><strong>${group.name}</strong><small>${group.info}</small></div><div class="duplicate-saving"><strong>${group.size}</strong><small>${group.count} possible copies</small></div><div class="group-actions"><button class="button button-secondary" type="button" data-action="duplicate-details" data-group="${group.id}">Compare</button><button class="icon-button" type="button" data-action="dismiss-duplicate" data-group="${group.id}" aria-label="Dismiss ${group.name}">×</button></div></article>`).join("");
+  const emptyMessage = appState.provider === "All Providers" ? "All sample groups have been dismissed. Nice and tidy." : `No sample duplicate groups are available for ${appState.provider}.`;
+  return `<section class="panel content-panel"><div class="panel-heading"><div><h2>Possible duplicate groups</h2><p>Potential matches based on sample names and metadata</p></div><span class="source-pill"><i></i>${visible.length} groups</span></div><div class="muted-note">These are suggestions, not confirmed duplicates. Similar names or photos can still be different files. Compare each item in your cloud provider before taking action.</div>${groups || `<div class="empty-state">${emptyMessage}</div>`}</section>
+    <div class="recommendation-strip"><span class="strip-icon">${icon("lock")}</span><p><strong>You're in charge.</strong> CloudGuard only identifies candidates. Nothing is removed or changed automatically.</p></div>`;
+}
+
+function forecastView() {
+  return `<div class="forecast-grid"><section class="panel forecast-chart-panel"><div class="panel-heading"><div><h2>Usage trend &amp; estimate</h2><p>Illustrative usage in GB · past trend extended forward</p></div><span class="source-pill"><i></i>Sample data</span></div><div class="chart-legend"><span class="legend-key"><i></i>Observed usage</span><span class="legend-key forecast"><i></i>Projected usage</span></div>${chartSvg(true)}<p class="assumption-note">This preview uses a simplified trend line. A real forecast needs multiple syncs over time and may be affected by uploads, cleanup, plan changes, and provider reporting delays.</p></section>
+      <div class="forecast-summary"><article class="forecast-tile"><span>Estimated available</span><strong>~6 months</strong><small>At the recent illustrative growth rate.</small></article><article class="forecast-tile"><span>Average monthly growth</span><strong>+26.2 GB</strong><small>Based on the sample history shown.</small></article><article class="forecast-tile"><span>Current headroom</span><strong>157.4 GB</strong><small>About 16% of total sample capacity.</small></article></div></div>
+    <div class="recommendation-strip"><span class="strip-icon">${icon("clock")}</span><p><strong>Forecasts are estimates.</strong> CloudGuard will need real historical storage snapshots to make a useful personal prediction.</p></div>`;
+}
+
+function simulatorView() {
+  const selected = files.filter((file) => appState.selectedFiles.has(file.id));
+  const savedMb = selected.reduce((total, file) => total + (file.size < 10 ? file.size * 1024 : file.size), 0);
+  const savedLabel = savedMb >= 1024 ? `${(savedMb / 1024).toFixed(2)} GB` : `${Math.round(savedMb)} MB`;
+  return `<div class="simulator-layout"><section class="panel content-panel simulator-list"><div class="panel-heading"><div><h2>Choose files to include</h2><p>Select sample files to see a possible savings estimate</p></div><button class="view-all" type="button" data-action="clear-selection">Clear selection</button></div>
+      <div class="content-toolbar"><p>${selected.length} selected</p><span class="source-pill"><i></i>Preview only</span></div>${fileTable(files, { selectable: true })}</section>
+      <aside class="simulator-summary"><p class="eyebrow">YOUR SCENARIO</p><h2>Potential space saved</h2><p>This estimate assumes the selected files are removed from storage. No files will be touched.</p><div class="savings-number">${savedLabel}</div><small>${selected.length} ${selected.length === 1 ? "file" : "files"} in your scenario</small><button class="button" type="button" data-action="simulate-confirm" ${selected.length ? "" : "disabled"}>Review this scenario ${icon("arrow")}</button></aside></div>
+    <div class="recommendation-strip"><span class="strip-icon">${icon("lock")}</span><p><strong>Simulation only.</strong> This tool doesn't delete, move, or modify any of your files.</p></div>`;
+}
+
+function assistantView() {
+  return `<div class="assistant-layout"><section class="panel chat-panel"><div class="chat-header"><span class="assistant-avatar">${icon("sparkles")}</span><div><strong>CloudGuard guide</strong><small>Preview assistant · uses sample data</small></div></div>
+      <div class="chat-messages" id="chat-messages"><div class="chat-message">Hi Sam! I can help explain the <strong>sample storage dashboard</strong>. Ask about large files, possible duplicates, or the storage estimate. This preview doesn't access live accounts.</div></div>
+      <form class="chat-form" id="chat-form"><input id="chat-input" type="text" placeholder="Ask a storage question..." aria-label="Ask the storage assistant" autocomplete="off" /><button type="submit" aria-label="Send message">${icon("send")}</button></form></section>
+      <aside class="panel suggestion-panel"><h3>Try asking</h3><button class="suggestion-chip" type="button" data-prompt="What are my largest files?">What are my largest files?</button><button class="suggestion-chip" type="button" data-prompt="How much space is available?">How much space is available?</button><button class="suggestion-chip" type="button" data-prompt="How does the forecast work?">How does the forecast work?</button><button class="suggestion-chip" type="button" data-prompt="What duplicates should I review?">What duplicates should I review?</button><p class="assistant-disclaimer">Responses are generated from this prototype's sample data, not a connected AI service.</p></aside></div>`;
+}
+
+function render() {
+  const [title] = viewTitles[appState.view];
+  document.getElementById("breadcrumb-current").textContent = title;
+  document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === appState.view));
+  document.querySelectorAll(".provider-tab").forEach((button) => {
+    const active = button.dataset.provider === appState.provider;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  const filesCount = document.querySelector('.nav-link[data-view="files"] .nav-count');
+  if (filesCount) filesCount.textContent = String(filteredFiles().length);
+  const duplicateCount = document.querySelector('.nav-link[data-view="duplicates"] .nav-count');
+  if (duplicateCount) {
+    duplicateCount.textContent = String(duplicateGroups.filter((group) => !appState.dismissedDuplicates.has(group.id) && (appState.provider === "All Providers" || group.providers.includes(appState.provider))).length);
+  }
+  document.querySelector(".floating-assistant").hidden = appState.view === "assistant";
+  const body = {
+    overview: overviewView,
+    files: filesView,
+    duplicates: duplicatesView,
+    forecast: forecastView,
+    simulator: simulatorView,
+    assistant: assistantView
+  }[appState.view]();
+  document.getElementById("view-container").innerHTML = `${headingMarkup()}${body}`;
+  const selectAll = document.getElementById("select-all-files");
+  if (selectAll) {
+    selectAll.checked = files.every((file) => appState.selectedFiles.has(file.id));
+    selectAll.indeterminate = appState.selectedFiles.size > 0 && !selectAll.checked;
+  }
+}
+
+let toastTimer;
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2800);
+}
+
+function showModal(title, copy, extra = "") {
+  const modal = document.getElementById("app-modal");
+  document.getElementById("modal-content").innerHTML = `<div class="modal-content"><div class="modal-top"><h2 id="modal-title">${title}</h2><button class="icon-button" type="button" data-action="close-modal" aria-label="Close dialog">${icon("close")}</button></div><p class="modal-copy">${copy}</p>${extra}<div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-modal">Got it</button></div></div>`;
+  modal.showModal();
+}
+
+function connectModal() {
+  showModal("Connect a cloud account", "Secure provider sign-in is not configured in this prototype. The dashboard currently shows illustrative sample data only; it has not accessed your files.", `<div class="provider-option"><span class="provider-logo">G</span><span><strong>Google Drive</strong><small>OAuth connection not configured</small></span></div><div class="provider-option"><span class="provider-logo">M</span><span><strong>Microsoft OneDrive</strong><small>OAuth connection not configured</small></span></div><div class="modal-notice">Never enter your cloud password into this preview. A production integration should redirect to the provider's official OAuth consent page.</div>`);
+}
+
+function openNavigationModal() {
+  const navIcons = { overview: "grid", files: "file", duplicates: "copy", forecast: "chart", simulator: "sliders", assistant: "sparkles" };
+  const links = Object.entries(viewTitles).map(([view, [title]]) => `<button class="modal-nav-link ${appState.view === view ? "active" : ""}" type="button" data-view="${view}"><span class="nav-icon">${icon(navIcons[view])}</span>${title}</button>`).join("");
+  showModal("Navigate CloudGuard", "Choose a workspace view.", `<nav class="modal-nav-list" aria-label="Workspace views">${links}</nav>`);
+}
+
+function respondToQuestion(question) {
+  const text = question.toLowerCase();
+  const providerFiles = appState.provider === "All Providers" ? files : files.filter((file) => file.source === appState.provider);
+  const metrics = providerMetrics[appState.provider];
+  if (text.includes("largest") || text.includes("biggest") || text.includes("large")) {
+    const largest = providerFiles[0];
+    const providerName = appState.provider === "All Providers" ? "all providers" : appState.provider;
+    return largest
+      ? `The largest sample file across ${providerName} is <strong>${largest.name}</strong> at ${largest.displaySize}. You can review the full list in <strong>Large files</strong>.`
+      : "There are no sample files for this provider yet.";
+  }
+  if (text.includes("available") || text.includes("free") || text.includes("space")) {
+    return `The sample dashboard shows <strong>${metrics.available} available</strong> out of ${metrics.total}. These figures are illustrative and aren't from a connected account.`;
+  }
+  if (text.includes("forecast") || text.includes("full") || text.includes("when")) {
+    return `The preview estimates storage may be full around <strong>${metrics.fullDate}</strong> by extending a simplified sample growth trend. A reliable estimate would need regular, real storage snapshots.`;
+  }
+  if (text.includes("duplicate") || text.includes("copy") || text.includes("same")) {
+    const groups = duplicateGroups.filter((group) => !appState.dismissedDuplicates.has(group.id) && (appState.provider === "All Providers" || group.providers.includes(appState.provider)));
+    return `There are <strong>${groups.length} possible duplicate groups</strong> in the sample. They're only candidates; compare files in the cloud provider before deciding what to keep.`;
+  }
+  if (text.includes("delete") || text.includes("remove")) {
+    return "CloudGuard never deletes files automatically. This preview doesn't access or change files; in a real app, you'd review and confirm any action yourself.";
+  }
+  return "I can help with the sample dashboard. Try asking about your largest files, available space, duplicate candidates, or how the forecast works.";
+}
+
+function addChatMessage(text, isUser) {
+  const messages = document.getElementById("chat-messages");
+  if (!messages) return;
+  const message = document.createElement("div");
+  message.className = `chat-message${isUser ? " user" : ""}`;
+  if (isUser) message.textContent = text;
+  else message.innerHTML = text;
+  messages.appendChild(message);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+document.querySelectorAll("[data-icon]").forEach((element) => {
+  const name = element.dataset.icon;
+  element.innerHTML = icon(name);
+});
+
+document.addEventListener("click", (event) => {
+  const providerButton = event.target.closest("[data-provider]");
+  if (providerButton) {
+    appState.provider = providerButton.dataset.provider;
+    render();
+    return;
+  }
+  const viewButton = event.target.closest("[data-view]");
+  if (viewButton) {
+    appState.view = viewButton.dataset.view;
+    const modal = document.getElementById("app-modal");
+    if (modal.open) modal.close();
+    render();
+    return;
+  }
+  const promptButton = event.target.closest("[data-prompt]");
+  if (promptButton) {
+    const input = document.getElementById("chat-input");
+    input.value = promptButton.dataset.prompt;
+    document.getElementById("chat-form").requestSubmit();
+    return;
+  }
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const { action } = button.dataset;
+  if (action === "home") {
+    appState.view = "overview";
+    render();
+  } else if (action === "refresh") {
+    appState.lastSync = new Date();
+    render();
+    showToast(`Sample dashboard refreshed at ${formatDate(appState.lastSync)}. No cloud account was contacted.`);
+  } else if (action === "connect") {
+    connectModal();
+  } else if (action === "menu") {
+    openNavigationModal();
+  } else if (action === "close-modal") {
+    document.getElementById("app-modal").close();
+  } else if (action === "privacy") {
+    showModal("Privacy-first by design", "This standalone preview stores no account credentials and reads no cloud files. All file names, storage totals, and recommendations shown here are sample data.");
+  } else if (action === "notifications") {
+    showToast("You're all caught up. Notifications are not connected in this preview.");
+  } else if (action === "account") {
+    showToast("Account settings aren't available in this preview.");
+  } else if (action === "dismiss-duplicate") {
+    appState.dismissedDuplicates.add(button.dataset.group);
+    render();
+    showToast("Removed this suggestion from the sample review list.");
+  } else if (action === "duplicate-details") {
+    const group = duplicateGroups.find((item) => item.id === button.dataset.group);
+    if (group) showModal("Compare possible copies", `${group.name}: ${group.info}. These sample details aren't enough to confirm the files are identical. Check the provider's file details before making a decision.`, `<div class="modal-notice">No files were opened, changed, or deleted.</div>`);
+  } else if (action === "clear-selection") {
+    appState.selectedFiles.clear();
+    render();
+  } else if (action === "simulate-confirm") {
+    const selected = files.filter((file) => appState.selectedFiles.has(file.id));
+    const savedMb = selected.reduce((total, file) => total + (file.size < 10 ? file.size * 1024 : file.size), 0);
+    const savedLabel = savedMb >= 1024 ? `${(savedMb / 1024).toFixed(2)} GB` : `${Math.round(savedMb)} MB`;
+    const selectedList = selected.map((file) => `<li><span>${file.name}</span><strong>${file.displaySize}</strong></li>`).join("");
+    showModal(
+      "Review your scenario",
+      `${selected.length} sample ${selected.length === 1 ? "file" : "files"} included · ${savedLabel} potential space saved.`,
+      `<ul class="scenario-file-list">${selectedList}</ul><div class="modal-notice">This is an estimate only. No files will be moved, deleted, or changed.</div>`
+    );
+  } else if (action === "file-info") {
+    const file = files.find((item) => item.id === button.dataset.file);
+    if (file) showModal(file.name, `${file.displaySize} · ${file.source} · Last modified ${file.modified}. These details come from the preview's sample dataset.`);
+  }
+});
+
+document.addEventListener("change", (event) => {
+  const { target } = event;
+  if (target.matches("[data-select-file]")) {
+    if (target.checked) appState.selectedFiles.add(target.dataset.selectFile);
+    else appState.selectedFiles.delete(target.dataset.selectFile);
+    render();
+  } else if (target.id === "select-all-files") {
+    if (target.checked) files.forEach((file) => appState.selectedFiles.add(file.id));
+    else appState.selectedFiles.clear();
+    render();
+  } else if (target.matches('[data-action="chart-period"]')) {
+    appState.chartPeriod = target.value;
+    render();
+    showToast(`${target.value} view selected. Sample chart is illustrative.`);
+  } else if (target.matches(".filter-select")) {
+    appState.provider = target.value;
+    render();
+  }
+});
+
+document.addEventListener("input", (event) => {
+  if (!["global-search", "mobile-search"].includes(event.target.id)) return;
+  appState.query = event.target.value;
+  const otherSearch = document.getElementById(event.target.id === "global-search" ? "mobile-search" : "global-search");
+  otherSearch.value = event.target.value;
+  render();
+});
+
+document.addEventListener("submit", (event) => {
+  if (event.target.id !== "chat-form") return;
+  event.preventDefault();
+  const input = document.getElementById("chat-input");
+  const question = input.value.trim();
+  if (!question) return;
+  addChatMessage(question, true);
+  input.value = "";
+  window.setTimeout(() => addChatMessage(respondToQuestion(question), false), 180);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    const searchId = window.matchMedia("(max-width: 600px)").matches ? "mobile-search" : "global-search";
+    document.getElementById(searchId).focus();
+  }
+  if (event.key === "Escape") {
+    const modal = document.getElementById("app-modal");
+    if (modal.open) modal.close();
+  }
+});
+
+document.getElementById("app-modal").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+
+render();
